@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-from . import collect, pitch, report, store
+from . import collect, enrich, pitch, report, store
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "data" / "radar.sqlite"
@@ -21,19 +21,64 @@ def _yaml(nom: str) -> dict:
     return yaml.safe_load((RACINE / nom).read_text(encoding="utf-8"))
 
 
+def charger_taxo() -> dict:
+    """Taxonomie + comptes cibles (config/cibles.yaml), prêts pour le classement."""
+    taxo = _yaml("config/taxonomie.yaml")
+    chemin = RACINE / "config" / "cibles.yaml"
+    if chemin.exists():
+        c = yaml.safe_load(chemin.read_text(encoding="utf-8")) or {}
+        fonds = [str(x) for x in c.get("fonds") or []]
+        taxo["cibles"] = {"noms": [str(x) for x in c.get("entreprises") or []] + fonds,
+                          "fonds": fonds, "bonus": c.get("bonus", 10)}
+    return taxo
+
+
+def sirens_cibles(cx, taxo: dict, resoudre: bool = True) -> list[str]:
+    """SIREN des entreprises cibles (retrouvés et mis en cache via l'API publique)."""
+    sirens = []
+    fonds = set(taxo.get("cibles", {}).get("fonds", []))
+    for nom in taxo.get("cibles", {}).get("noms", []):
+        if nom in fonds:
+            continue
+        try:
+            info = enrich.chercher(cx, nom) if resoudre else None
+        except Exception:
+            info = None
+        if info and info.get("siren") and info.get("categorie") in ("GE", "ETI"):
+            sirens.append(info["siren"])
+    cx.commit()
+    return sirens
+
+
 def _vivier() -> list[dict]:
     reel = RACINE / "data" / "vivier.csv"
     return pitch.charger_vivier(reel if reel.exists() else RACINE / "data" / "vivier.exemple.csv")
 
 
 def cmd_collecter(a) -> int:
-    taxo, sources = _yaml("config/taxonomie.yaml"), _yaml("config/sources.yaml")
-    print("Collecte en cours…")
-    signaux = collect.collecter(sources, taxo)
+    taxo, sources = charger_taxo(), _yaml("config/sources.yaml")
     cx = store.ouvrir(a.base)
+    sirens = sirens_cibles(cx, taxo, resoudre=not a.sans_enrichissement)
+    print(f"Collecte en cours ({len(sirens)} cibles surveillées au BODACC)…")
+    signaux = collect.collecter(sources, taxo, sirens,
+                                sante=lambda n, ok, nb, err: store.noter_sante(cx, n, ok, nb, err))
     nouveaux = [s for s in signaux if store.inserer(cx, s)]
     cx.commit()
     print(f"{len(signaux)} signaux pertinents, dont {len(nouveaux)} nouveaux.")
+    if not a.sans_enrichissement:
+        print(f"{enrich.enrichir_signaux(cx)} entreprise(s) enrichie(s).")
+    panne = store.sources_en_panne(cx)
+    if panne:
+        print(f"Attention : {len(panne)} source(s) en échec depuis au moins 3 collectes.")
+    return 0
+
+
+def cmd_sources(a) -> int:
+    cx = store.ouvrir(a.base)
+    for r in cx.execute("SELECT * FROM sante_sources ORDER BY ok, echecs_consecutifs DESC, nom"):
+        etat = "OK " if r["ok"] else "KO "
+        print(f"{etat} {r['nb_articles'] or 0:>4} art.  échecs:{r['echecs_consecutifs']}  {r['nom'][:80]}"
+              + (f"\n      {r['erreur'][:120]}" if r["erreur"] else ""))
     return 0
 
 
@@ -41,14 +86,16 @@ def cmd_reclasser(a) -> int:
     """Réapplique la taxonomie actuelle aux signaux déjà enregistrés (le suivi est conservé)."""
     from datetime import datetime as dt
     from .classify import classer, est_pertinent
-    taxo, cx = _yaml("config/taxonomie.yaml"), store.ouvrir(a.base)
+    taxo, cx = charger_taxo(), store.ouvrir(a.base)
     ecartes = 0
     for s in store.lister(cx):
         publie = dt.fromisoformat(s["publie_le"]) if s["publie_le"] else None
         c = classer(s["titre"], s["resume"] or "", taxo, publie)
-        cx.execute("UPDATE signaux SET secteurs=?, niveaux=?, evenement=?, score=?, priorite=?, mots_cles=? WHERE id=?",
+        score = min(100, c.score + enrich.BONUS_CATEGORIE.get(s.get("categorie_ent") or "", 0)
+                    + 3 * min(max((s.get("couverture") or 1) - 1, 0), 3))
+        cx.execute("UPDATE signaux SET secteurs=?, niveaux=?, evenement=?, score=?, priorite=?, mots_cles=?, cible=? WHERE id=?",
                    (json.dumps(c.secteurs, ensure_ascii=False), json.dumps(c.niveaux, ensure_ascii=False), c.evenement,
-                    c.score, c.priorite, json.dumps(c.mots_cles, ensure_ascii=False), s["id"]))
+                    score, store.priorite_de(score), json.dumps(c.mots_cles, ensure_ascii=False), int(c.cible), s["id"]))
         if not est_pertinent(c) and s["statut"] == "nouveau":
             store.maj_suivi(cx, s["id"], statut="ecarte", note="Écarté automatiquement (hors cible)")
             ecartes += 1
@@ -58,14 +105,15 @@ def cmd_reclasser(a) -> int:
 
 
 def cmd_rapport(a) -> int:
-    taxo, cx = _yaml("config/taxonomie.yaml"), store.ouvrir(a.base)
+    taxo, cx = charger_taxo(), store.ouvrir(a.base)
     depuis = (datetime.now(timezone.utc) - timedelta(days=a.jours)).isoformat(timespec="seconds")
     signaux = store.lister(cx, depuis=depuis, priorite_min=a.priorite)
     horizon = (date.today() + timedelta(days=7)).isoformat()
     relances = [s for s in store.lister(cx, statuts=["a_contacter", "contacte", "rdv"])
                 if s["relance_le"] and s["relance_le"] <= horizon]
     titre = a.titre or f"Veille dirigeants — {date.today():%d/%m/%Y}"
-    md = report.synthese_markdown(signaux, taxo, titre, sorted(relances, key=lambda s: s["relance_le"]))
+    md = report.synthese_markdown(signaux, taxo, titre, sorted(relances, key=lambda s: s["relance_le"]),
+                                  store.sources_en_panne(cx))
     if a.sortie:
         Path(a.sortie).parent.mkdir(parents=True, exist_ok=True)
         Path(a.sortie).write_text(md, encoding="utf-8")
@@ -134,7 +182,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--base", default=str(BASE), help="chemin de la base SQLite")
     sp = p.add_subparsers(dest="commande", required=True)
 
-    sp.add_parser("collecter", help="interroger les sources et enregistrer les nouveaux signaux").set_defaults(f=cmd_collecter)
+    co = sp.add_parser("collecter", help="interroger les sources et enregistrer les nouveaux signaux")
+    co.add_argument("--sans-enrichissement", action="store_true", help="ne pas interroger l'API entreprises")
+    co.set_defaults(f=cmd_collecter)
+    sp.add_parser("sources", help="état de santé de chaque source").set_defaults(f=cmd_sources)
 
     sp.add_parser("reclasser", help="réappliquer la taxonomie aux signaux existants").set_defaults(f=cmd_reclasser)
 

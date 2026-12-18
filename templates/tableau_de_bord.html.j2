@@ -76,7 +76,7 @@
       if (s && d.secteurs.indexOf(s) < 0) return false;
       if (ev && d.evenement !== ev) return false;
       if (st && d.statut !== st) return false;
-      if (q && (d.titre + " " + d.entreprise + " " + d.personne + " " + d.notes + " " + d.source).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (d.titre + " " + d.autres + " " + d.contexte + " " + d.entreprise + " " + d.personne + " " + d.notes + " " + d.source).toLowerCase().indexOf(q) < 0) return false;
       return true;
     }).sort(function (a, b) { return (a[tri.cle] > b[tri.cle] ? 1 : a[tri.cle] < b[tri.cle] ? -1 : 0) * tri.sens; });
   }
@@ -87,6 +87,7 @@
     [["Signaux affichés", liste.length], ["Priorité A", compte(function (d) { return d.priorite === "A"; })],
      ["Postes vacants / recherches", compte(function (d) { return /Départ|Recrutement/.test(d.evenement); })],
      ["En prospection", compte(function (d) { return /Contacté|RDV|À contacter/.test(d.statut); })],
+     ["Comptes cibles", compte(function (d) { return /compte cible/.test(d.contexte); })],
      ["Mandats", compte(function (d) { return d.statut === "Mandat signé"; })]].forEach(function (x) {
       var c = el("div", undefined, "kpi"); c.appendChild(el("b", String(x[1]))); c.appendChild(el("span", x[0])); k.appendChild(c);
     });
@@ -104,7 +105,7 @@
       var tdT = el("td"), url = lienSur(d.lien);
       var a = el(url ? "a" : "span", d.titre); if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
       tdT.appendChild(a);
-      var meta = [d.source, d.entreprise && ("Entreprise : " + d.entreprise), d.personne && ("Dirigeant : " + d.personne)].filter(Boolean).join(" · ");
+      var meta = [d.source, d.entreprise && ("Entreprise : " + d.entreprise), d.personne && ("Dirigeant : " + d.personne), d.contexte].filter(Boolean).join(" · ");
       tdT.appendChild(el("div", meta, "meta"));
       if (d.notes) tdT.appendChild(el("div", d.notes, "meta"));
       tr.appendChild(tdT);
