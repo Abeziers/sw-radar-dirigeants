@@ -1,0 +1,26 @@
+# Informations du cabinet utilisées dans les pitchs.
+# Remplacez les exemples par vos vraies références (missions réalisées, avec accord des clients).
+
+cabinet:
+  nom: Stanton Wallace
+  anciennete: 25 ans
+  signature: |
+    Arnaud B.
+    Fondateur, Stanton Wallace
+  accroche: >-
+    Depuis 25 ans, Stanton Wallace accompagne les comités exécutifs et comités de direction
+    de l'industrie, de la défense, du private equity et des grands groupes de services
+    dans le recrutement de leurs dirigeants.
+
+# Références classées par secteur (clés identiques à config/taxonomie.yaml).
+references:
+  industrie:
+    - "EXEMPLE - Directeur général d'une filiale d'un équipementier aéronautique (CA 400 M€)"
+    - "EXEMPLE - Directeur industriel groupe, ETI de la chimie (12 sites)"
+  defense:
+    - "EXEMPLE - Directeur des programmes, industriel de défense terrestre"
+  private_equity:
+    - "EXEMPLE - CEO d'une participation d'un fonds mid-cap après LBO secondaire"
+    - "EXEMPLE - CFO de transformation, build-up dans les services B2B"
+  services:
+    - "EXEMPLE - Directeur général France, groupe de facility management (8 000 collaborateurs)"

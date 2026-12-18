@@ -1,0 +1,47 @@
+# Sources de veille. Chaque source est un flux RSS.
+# Les requêtes Google Actualités ("google_news") sont transformées en flux RSS automatiquement.
+# LinkedIn n'offre pas de flux public : il n'est pas interrogé directement (conditions d'utilisation).
+
+google_news:
+  langue: fr
+  pays: FR
+  # Fenêtre de recherche : "when:7d" limite aux 7 derniers jours.
+  fenetre: 7d
+  requetes:
+    # Nominations et départs au plus haut niveau
+    - '"nommé directeur général" industrie'
+    - '"nommée directrice générale" industrie'
+    - '"rejoint le comité exécutif"'
+    - '"rejoint le comex"'
+    - '"membre du comité exécutif" nomination'
+    - '"nommé directeur financier"'
+    - '"nouveau directeur général" groupe'
+    - '"quitte la direction générale"'
+    - 'succession PDG groupe industriel'
+    # Défense
+    - 'défense nomination "directeur général"'
+    - 'armement nomination comité exécutif'
+    - 'Thales OR "Naval Group" OR MBDA OR KNDS nomination'
+    # Private equity
+    - 'LBO "directeur général" nommé'
+    - '"entre au capital" nouveau "directeur général"'
+    - 'fonds "operating partner" nomination'
+    - 'private equity nomination partner Paris'
+    # Grands groupes de services
+    - 'groupe de services nomination "comité exécutif"'
+    - 'ESN nomination "directeur général"'
+    - 'facility management nomination "directeur général"'
+    # Recrutements ouverts
+    - '"recrute son futur directeur général"'
+    - '"à la recherche d''un directeur général"'
+
+flux:
+  # Flux RSS directs (ajoutez ceux de vos médias préférés).
+  - nom: Les Echos - Nominations
+    url: https://syndication.lesechos.fr/rss/rss_nominations.xml
+  - nom: Usine Nouvelle - Industrie
+    url: https://www.usinenouvelle.com/rss/
+  - nom: Opex360 - Défense
+    url: https://www.opex360.com/feed/
+  - nom: CFNEWS - Private equity
+    url: https://www.cfnews.net/rss
