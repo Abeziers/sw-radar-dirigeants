@@ -34,6 +34,7 @@ class Classement:
     score: int = 0
     priorite: str = "C"
     mots_cles: list[str] = field(default_factory=list)
+    exclu: bool = False
 
 
 def classer(titre: str, resume: str, taxo: dict, publie_le: datetime | None = None,
@@ -63,12 +64,14 @@ def classer(titre: str, resume: str, taxo: dict, publie_le: datetime | None = No
             c.evenement, poids_evt = cle, e["poids"]
             c.mots_cles += trouves
 
+    c.exclu = bool(trouver(texte, taxo.get("exclusions", [])))
     score = poids_niveau + poids_evt + (15 if c.secteurs else 0)
     if publie_le:
         maintenant = maintenant or datetime.now(timezone.utc)
         age_jours = (maintenant - publie_le).total_seconds() / 86400
         score += 10 if age_jours <= 3 else 5 if age_jours <= 10 else 0
-    c.score = min(score, 100)
+    # Secteur non reconnu : le signal peut rester intéressant mais ne dépasse pas la priorité B.
+    c.score = min(score, 100 if c.secteurs else 64)
     c.priorite = "A" if c.score >= 70 else "B" if c.score >= 50 else "C"
     c.mots_cles = sorted(set(c.mots_cles))
     return c
@@ -76,7 +79,7 @@ def classer(titre: str, resume: str, taxo: dict, publie_le: datetime | None = No
 
 def est_pertinent(c: Classement) -> bool:
     """Un signal n'est retenu que s'il touche un poste de direction ET un événement."""
-    return bool(c.niveaux) and c.evenement is not None
+    return bool(c.niveaux) and c.evenement is not None and not c.exclu
 
 
 _MAJ, _MIN = "A-ZÉÈÀÂÎÔÛÇ", "a-zéèëêàâîïôöûüç"
