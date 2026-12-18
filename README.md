@@ -2,10 +2,10 @@
 
 Outil de veille et de suivi de prospection du cabinet. Chaque matin de semaine, il :
 
-1. **interroge près de 70 sources** sur les nominations, départs, recherches ouvertes et opérations capitalistiques :
-   - 29 recherches Google Actualités et 6 Bing Actualités ciblées (postes × événements × secteurs) ;
+1. **interroge 64 sources** sur les nominations, départs, recherches ouvertes et opérations capitalistiques :
+   - 41 recherches Google Actualités (dont 12 ciblant des médias qui bloquent les robots : Les Echos, Capital Finance, Usine Nouvelle, CFNEWS, Fusacq, Décideurs, L'Agefi, Option Finance…) et 6 Bing Actualités ;
    - GDELT, la base mondiale d'actualités, pour la presse régionale ;
-   - 28 flux de presse et de communiqués : Les Echos, Le Figaro, L'Usine Nouvelle, Aerobuzz, Journal de l'Aviation, Opex360, FOB, Meta-defense, CFNEWS, La Tribune, Unquote, GlobeNewswire (changements de direction, fusions-acquisitions, défense), communiqués de PAI Partners et Eurazeo, LeMagIT… ;
+   - 11 flux RSS directs : Le Figaro, Aerobuzz, Journal de l'Aviation, Opex360, FOB, La Tribune, Unquote, Private Equity Wire, communiqués de PAI Partners, LeMagIT… ;
    - sources officielles : **BODACC** (changements de dirigeants des comptes cibles) et **AMF** (communiqués réglementés des sociétés cotées) ;
 2. **ne garde que les signaux utiles** : un poste de direction (DG, DAF, COO, DRH, membre du comex…) **et** un événement ;
 3. **regroupe un même événement** repris par plusieurs médias (titres proches ou même dirigeant) : une seule fiche, avec le nombre de médias qui en parlent ;
