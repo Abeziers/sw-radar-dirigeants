@@ -1,0 +1,63 @@
+# Comptes cibles : tout signal qui les mentionne gagne des points et remonte dans la synthèse.
+# Le SIREN de chaque entreprise est retrouvé automatiquement (API publique) et sert à surveiller
+# les changements de dirigeants publiés au BODACC.
+# Ajoutez vos clients, prospects prioritaires et les fonds dont vous suivez les participations.
+
+bonus: 10
+
+entreprises:
+  # Défense
+  - Thales
+  - Naval Group
+  - MBDA
+  - KNDS
+  - Dassault Aviation
+  - Safran
+  - Arquus
+  - Exail
+  # Industrie
+  - Airbus
+  - Alstom
+  - Saint-Gobain
+  - Michelin
+  - Schneider Electric
+  - Legrand
+  - Valeo
+  - Forvia
+  - Arkema
+  - Vallourec
+  - Eramet
+  # Services
+  - Sodexo
+  - Elior
+  - Onet
+  - Atalian
+  - SPIE
+  - Bureau Veritas
+  - Socotec
+  - Apave
+  - Capgemini
+  - Sopra Steria
+  - Equans
+
+fonds:
+  - Ardian
+  - Eurazeo
+  - Wendel
+  - Tikehau
+  - PAI Partners
+  - Bpifrance
+  - Cinven
+  - Bridgepoint
+  - IK Partners
+  - Chequers
+  - Sagard
+  - Siparex
+  - Naxicap
+  - Keensight
+  - Montefiore
+  - Andera
+  - Latour Capital
+  - Qualium
+  - Abenex
+  - Initiative & Finance

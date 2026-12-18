@@ -5,8 +5,8 @@
 google_news:
   langue: fr
   pays: FR
-  # Fenêtre de recherche : "when:7d" limite aux 7 derniers jours.
-  fenetre: 7d
+  # Fenêtre de recherche : "when:2d" limite aux 2 derniers jours (la collecte est quotidienne).
+  fenetre: 2d
   requetes:
     # Nominations et départs au plus haut niveau
     - '"nommé directeur général" industrie'
@@ -34,14 +34,76 @@ google_news:
     # Recrutements ouverts
     - '"recrute son futur directeur général"'
     - '"à la recherche d''un directeur général"'
+    # Requêtes complémentaires (recensement des sources, déc. 2026)
+    - '"directeur financier" OR "directrice financière" nommé OR rejoint'
+    - '"directeur des ressources humaines" OR DRH nommé groupe'
+    - '"entre au capital" OR "prend une participation majoritaire" OR LBO'
+    - '"quitte ses fonctions" OR "départ du directeur général" PDG'
+    - '(Ardian OR Eurazeo OR Wendel OR Tikehau OR "PAI Partners" OR Bpifrance) acquisition OR cession'
+    - '(Thales OR Safran OR "Naval Group" OR KNDS OR Dassault) nommé'
+    - '"président du directoire" nommé'
+    - '"directeur industriel" OR "directeur des opérations" nommé groupe'
+
+# Bing Actualités (France) : recoupe Google avec d'autres médias.
+bing_news:
+  requetes:
+    - '"nommé directeur général"'
+    - '"nommée directrice générale"'
+    - '"nommé directeur financier"'
+    - '"rejoint le comité exécutif"'
+    - '"nouveau PDG"'
+    - 'LBO "directeur général"'
+
+# GDELT : base mondiale d'actualités mise à jour toutes les 15 minutes, utile pour la presse régionale.
+gdelt:
+  periode: 1d
+  requetes:
+    - '("nommé directeur général" OR "nommée directrice générale") sourcelang:french'
+    - '("nommé directeur financier" OR "nouveau directeur financier") sourcelang:french'
+    - '("comité exécutif" OR comex) nommé sourcelang:french'
+    - '("quitte la direction" OR "succession du PDG") sourcelang:french'
+
+# Sources officielles (licence ouverte Etalab).
+officiels:
+  bodacc:
+    actif: true   # changements de dirigeants des entreprises de config/cibles.yaml
+  amf:
+    actif: true   # communiqués réglementés des sociétés cotées (nominations au comex, départs)
 
 flux:
-  # Flux RSS directs (ajoutez ceux de vos médias préférés).
-  - nom: Les Echos - Nominations
-    url: https://syndication.lesechos.fr/rss/rss_nominations.xml
-  - nom: Usine Nouvelle - Industrie
-    url: https://www.usinenouvelle.com/rss/
-  - nom: Opex360 - Défense
-    url: https://www.opex360.com/feed/
-  - nom: CFNEWS - Private equity
-    url: https://www.cfnews.net/rss
+  # Flux RSS directs. « actif: false » pour désactiver une source sans la supprimer.
+  # La santé de chaque source est suivie : python -m radar sources
+  # Presse économique générale
+  - {nom: Les Echos - Nominations, url: "https://syndication.lesechos.fr/rss/rss_nominations.xml", categorie: general}
+  - {nom: Les Echos - Entreprises, url: "https://services.lesechos.fr/rss/les-echos-entreprises.xml", categorie: general}
+  - {nom: Les Echos - Finance & Marchés, url: "https://services.lesechos.fr/rss/les-echos-finance-marches.xml", categorie: private_equity}
+  - {nom: Les Echos - Régions, url: "https://services.lesechos.fr/rss/les-echos-regions.xml", categorie: general}
+  - {nom: Le Figaro - Sociétés, url: "https://www.lefigaro.fr/rss/figaro_societes.xml", categorie: general}
+  - {nom: Le Figaro - Économie, url: "https://www.lefigaro.fr/rss/figaro_economie.xml", categorie: general}
+  - {nom: Le Monde du Droit - Nominations, url: "https://www.lemondedudroit.fr/nominations.feed?type=rss", categorie: general}
+  - {nom: Le Monde du Droit - Deals, url: "https://www.lemondedudroit.fr/deals.feed?type=rss", categorie: private_equity}
+  # Communiqués de presse
+  - {nom: GlobeNewswire FR - Changements de direction, url: "https://www.globenewswire.com/fr/RssFeed/subjectcode/86-Management%20Changes/feedTitle/GlobeNewswire%20-%20Management%20Changes", categorie: general}
+  - {nom: GlobeNewswire FR - Fusions & acquisitions, url: "https://www.globenewswire.com/fr/RssFeed/subjectcode/27-Mergers%20And%20Acquisitions/feedTitle/GlobeNewswire%20-%20Mergers%20And%20Acquisitions", categorie: private_equity}
+  - {nom: GlobeNewswire FR - Défense, url: "https://www.globenewswire.com/fr/RssFeed/industry/2717-Defense/feedTitle/GlobeNewswire%20-%20Defense", categorie: defense}
+  # Industrie
+  - {nom: L'Usine Nouvelle, url: "https://www.usinenouvelle.com/rss/", categorie: industrie}
+  - {nom: L'Usine Nouvelle - Auto, url: "https://www.usinenouvelle.com/rss/auto.xml", categorie: industrie}
+  - {nom: Aerobuzz, url: "https://www.aerobuzz.fr/feed/", categorie: industrie}
+  - {nom: Le Journal de l'Aviation, url: "https://www.journal-aviation.com/rss", categorie: industrie}
+  # Défense
+  - {nom: Opex360 - Zone Militaire, url: "https://www.opex360.com/feed/", categorie: defense}
+  - {nom: FOB - Forces Operations Blog, url: "http://forcesoperations.com/feed", categorie: defense}
+  - {nom: Meta-defense, url: "https://meta-defense.fr/feed/", categorie: defense}
+  # Private equity
+  - {nom: CFNEWS, url: "https://www.cfnews.net/rss", categorie: private_equity}
+  - {nom: La Tribune - Industrie financière, url: "https://www.latribune.fr/rss/sous-rubriques-banques-finance/industriefinanciere-27", categorie: private_equity}
+  - {nom: PAI Partners - Communiqués, url: "https://www.paipartners.com/media-type/press-release/feed/", categorie: private_equity}
+  - {nom: Eurazeo - Newsroom, url: "https://en.newsroom.eurazeo.com/feed", categorie: private_equity}
+  - {nom: Eurazeo Growth, url: "https://fr.newsroom.eurazeo.com/feed/growth", categorie: private_equity}
+  - {nom: Unquote, url: "https://www.unquote.com/feeds/rss", categorie: private_equity}
+  - {nom: Private Equity Wire, url: "https://www.privateequitywire.co.uk/dailynews.xml", categorie: private_equity}
+  - {nom: Private Equity Insights, url: "https://pe-insights.com/feed/", categorie: private_equity}
+  # Services
+  - {nom: LeMagIT, url: "https://www.lemagit.fr/rss/ContentSyndication.xml", categorie: services}
+  - {nom: Les Echos - Tech & Médias, url: "https://services.lesechos.fr/rss/les-echos-tech-medias.xml", categorie: services}

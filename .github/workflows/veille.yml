@@ -45,6 +45,7 @@ jobs:
           FICHIER="rapports/$(date -u +%Y-%m-%d).md"
           python -m radar rapport --jours "$JOURS" --priorite B --sortie "$FICHIER"
           python -m radar tableau
+          python -m radar sources || true
           echo "fichier=$FICHIER" >> "$GITHUB_OUTPUT"
           echo "nb=$(grep -c '^| [0-9]' "$FICHIER" || true)" >> "$GITHUB_OUTPUT"
 

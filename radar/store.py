@@ -35,6 +35,27 @@ CREATE TABLE IF NOT EXISTS signaux (
     notes TEXT DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_signaux_score ON signaux(score DESC);
+CREATE TABLE IF NOT EXISTS sante_sources (
+    nom TEXT PRIMARY KEY,
+    dernier_essai TEXT,
+    dernier_succes TEXT,
+    ok INTEGER,
+    nb_articles INTEGER,
+    erreur TEXT,
+    echecs_consecutifs INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS entreprises (
+    cle TEXT PRIMARY KEY,
+    trouve INTEGER,
+    siren TEXT,
+    nom TEXT,
+    categorie TEXT,
+    effectif TEXT,
+    naf TEXT,
+    ca INTEGER,
+    dirigeants TEXT,
+    maj_le TEXT
+);
 CREATE TABLE IF NOT EXISTS historique (
     signal_id TEXT NOT NULL,
     le TEXT NOT NULL,
@@ -42,6 +63,17 @@ CREATE TABLE IF NOT EXISTS historique (
     detail TEXT
 );
 """
+
+
+# Colonnes ajoutées après la première version : ajoutées à la volée aux bases existantes.
+COLONNES_V2 = {
+    "couverture": "INTEGER DEFAULT 1",
+    "autres_sources": "TEXT DEFAULT ''",
+    "siren": "TEXT",
+    "categorie_ent": "TEXT",
+    "effectif": "TEXT",
+    "cible": "INTEGER DEFAULT 0",
+}
 
 
 def identifiant(titre: str, lien: str | None) -> str:
@@ -58,6 +90,10 @@ def ouvrir(chemin: str | Path) -> sqlite3.Connection:
     cx = sqlite3.connect(chemin)
     cx.row_factory = sqlite3.Row
     cx.executescript(SCHEMA)
+    existantes = {r[1] for r in cx.execute("PRAGMA table_info(signaux)")}
+    for col, defn in COLONNES_V2.items():
+        if col not in existantes:
+            cx.execute(f"ALTER TABLE signaux ADD COLUMN {col} {defn}")
     return cx
 
 
@@ -65,31 +101,82 @@ def maintenant() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _titre_cle(titre: str) -> str:
+    import re
+    from .classify import normaliser
+    return re.sub(r"[^\w ]", " ", normaliser(re.sub(r"\s+-\s+[^-]+$", "", titre or "")))
+
+
+def doublon_de(cx: sqlite3.Connection, s: dict, seuil: int = 85) -> str | None:
+    """Cherche un signal récent décrivant le même événement (autre média, autre titre)."""
+    from rapidfuzz import fuzz
+    quand = s.get("detecte_le") or maintenant()
+    if s.get("personne"):
+        r = cx.execute(
+            """SELECT id FROM signaux WHERE lower(personne) = lower(?) AND evenement IS ?
+               AND abs(julianday(?) - julianday(detecte_le)) < 14""",
+            (s["personne"], s.get("evenement"), quand)).fetchone()
+        if r:
+            return r["id"]
+    cle = _titre_cle(s["titre"])
+    for r in cx.execute("SELECT id, titre FROM signaux WHERE abs(julianday(?) - julianday(detecte_le)) < 5", (quand,)):
+        if fuzz.token_set_ratio(cle, _titre_cle(r["titre"])) >= seuil:
+            return r["id"]
+    return None
+
+
 def inserer(cx: sqlite3.Connection, s: dict) -> bool:
     """Insère un signal ; renvoie False s'il était déjà connu (le suivi existant est préservé).
 
-    Un même événement repris sous des titres différents (même dirigeant, même type, moins de
-    14 jours d'écart) est considéré comme déjà connu.
+    Un même événement repris par un autre média (titre proche, ou même dirigeant et même type
+    d'événement sous 14 jours) n'est pas dupliqué : on augmente sa « couverture », ce qui
+    relève légèrement son score (un événement repris partout est plus important).
     """
-    if s.get("personne"):
-        deja = cx.execute(
-            """SELECT id FROM signaux WHERE lower(personne) = lower(?) AND evenement IS ?
-               AND julianday(?) - julianday(detecte_le) < 14""",
-            (s["personne"], s.get("evenement"), s.get("detecte_le") or maintenant())).fetchone()
-        if deja:
-            return False
-    cur = cx.execute(
-        """INSERT OR IGNORE INTO signaux
+    if cx.execute("SELECT 1 FROM signaux WHERE id = ?", (s["id"],)).fetchone():
+        return False
+    deja = doublon_de(cx, s)
+    if deja:
+        r = cx.execute("SELECT couverture, autres_sources, source, score FROM signaux WHERE id = ?", (deja,)).fetchone()
+        autres = [x for x in (r["autres_sources"] or "").split(" | ") if x]
+        if s.get("source") and s["source"] != r["source"] and s["source"] not in autres:
+            autres.append(s["source"])
+            bonus = 3 if len(autres) <= 3 else 0
+            score = min(100, r["score"] + bonus)
+            cx.execute("UPDATE signaux SET couverture = ?, autres_sources = ?, score = ?, priorite = ? WHERE id = ?",
+                       (1 + len(autres), " | ".join(autres), score, priorite_de(score), deja))
+        return False
+    cx.execute(
+        """INSERT INTO signaux
         (id, titre, lien, source, resume, publie_le, detecte_le, secteurs, niveaux, evenement,
-         score, priorite, mots_cles, personne, entreprise)
+         score, priorite, mots_cles, personne, entreprise, cible)
         VALUES (:id, :titre, :lien, :source, :resume, :publie_le, :detecte_le, :secteurs, :niveaux,
-                :evenement, :score, :priorite, :mots_cles, :personne, :entreprise)""",
-        {**s, "detecte_le": s.get("detecte_le") or maintenant(),
+                :evenement, :score, :priorite, :mots_cles, :personne, :entreprise, :cible)""",
+        {**s, "detecte_le": s.get("detecte_le") or maintenant(), "cible": int(bool(s.get("cible"))),
          **{k: json.dumps(s.get(k, []), ensure_ascii=False) for k in ("secteurs", "niveaux", "mots_cles")}},
     )
-    if cur.rowcount:
-        cx.execute("INSERT INTO historique VALUES (?, ?, 'detecte', ?)", (s["id"], maintenant(), s.get("source")))
-    return bool(cur.rowcount)
+    cx.execute("INSERT INTO historique VALUES (?, ?, 'detecte', ?)", (s["id"], maintenant(), s.get("source")))
+    return True
+
+
+def priorite_de(score: int) -> str:
+    return "A" if score >= 70 else "B" if score >= 50 else "C"
+
+
+def noter_sante(cx: sqlite3.Connection, nom: str, ok: bool, nb: int, erreur: str | None) -> None:
+    now = maintenant()
+    cx.execute(
+        """INSERT INTO sante_sources (nom, dernier_essai, dernier_succes, ok, nb_articles, erreur, echecs_consecutifs)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(nom) DO UPDATE SET dernier_essai = excluded.dernier_essai,
+             dernier_succes = COALESCE(excluded.dernier_succes, dernier_succes), ok = excluded.ok,
+             nb_articles = excluded.nb_articles, erreur = excluded.erreur,
+             echecs_consecutifs = CASE WHEN excluded.ok = 1 THEN 0 ELSE echecs_consecutifs + 1 END""",
+        (nom, now, now if ok else None, int(ok), nb, erreur, 0 if ok else 1))
+
+
+def sources_en_panne(cx: sqlite3.Connection, seuil: int = 3) -> list[dict]:
+    return [dict(r) for r in cx.execute(
+        "SELECT * FROM sante_sources WHERE echecs_consecutifs >= ? ORDER BY echecs_consecutifs DESC", (seuil,))]
 
 
 def maj_suivi(cx: sqlite3.Connection, sid: str, statut: str | None = None, note: str | None = None,

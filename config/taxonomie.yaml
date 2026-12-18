@@ -102,4 +102,5 @@ evenements:
     poids: 20
     angle: "Un nouveau dirigeant arrive : il va recomposer son équipe dans les 6 à 12 mois. Le féliciter et se présenter."
     mots: [nomme, nommee, nomination, rejoint, "prend ses fonctions", "est promu", "est promue", appointed,
-           appoints, "joins", "names", "devient", "a ete designe", designe, "succede a", "succede"]
+           appoints, "joins", "names", "devient", "a ete designe", designe, "succede a", "succede",
+           "changement de dirigeant"]

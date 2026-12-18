@@ -35,6 +35,8 @@ class Classement:
     priorite: str = "C"
     mots_cles: list[str] = field(default_factory=list)
     exclu: bool = False
+    cible: bool = False
+    cible_nom: str | None = None
 
 
 def classer(titre: str, resume: str, taxo: dict, publie_le: datetime | None = None,
@@ -64,8 +66,17 @@ def classer(titre: str, resume: str, taxo: dict, publie_le: datetime | None = No
             c.evenement, poids_evt = cle, e["poids"]
             c.mots_cles += trouves
 
+    cibles = taxo.get("cibles") or {}
+    noms = trouver(texte, cibles.get("noms", []))
+    if noms:
+        c.cible, c.cible_nom = True, max(noms, key=len)
+        if set(noms) & set(cibles.get("fonds", [])) and "private_equity" not in c.secteurs:
+            c.secteurs.append("private_equity")
+
     c.exclu = bool(trouver(texte, taxo.get("exclusions", [])))
     score = poids_niveau + poids_evt + (15 if c.secteurs else 0)
+    if c.cible:
+        score += cibles.get("bonus", 10)
     if publie_le:
         maintenant = maintenant or datetime.now(timezone.utc)
         age_jours = (maintenant - publie_le).total_seconds() / 86400
