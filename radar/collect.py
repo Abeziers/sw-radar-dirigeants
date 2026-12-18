@@ -274,7 +274,7 @@ def collecter(conf: dict, taxo: dict, sirens: list[str] | None = None, journal=p
             journal(f"  ! {src.nom} : {exc}")
             if sante:
                 sante(src.nom, False, 0, str(exc)[:300])
-            time.sleep(6 if src.type == "gdelt" else pause)
+            time.sleep(10 if src.type == "gdelt" else pause)
             continue
         nouveaux = [s for s in trouves if s["id"] not in vus]
         vus.update(s["id"] for s in nouveaux)
@@ -282,5 +282,5 @@ def collecter(conf: dict, taxo: dict, sirens: list[str] | None = None, journal=p
         if sante:
             sante(src.nom, True, len(articles), None)
         journal(f"  {len(nouveaux):>3}/{len(articles):<3} {src.nom}")
-        time.sleep(6 if src.type == "gdelt" else pause)  # GDELT : 1 requête / 5 s maximum
+        time.sleep(10 if src.type == "gdelt" else pause)  # GDELT : 1 requête / 5 s maximum, avec marge
     return resultats
