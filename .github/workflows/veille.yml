@@ -65,5 +65,12 @@ jobs:
           NB: ${{ steps.rapport.outputs.nb }}
         run: |
           gh label create veille --color 123c5a --description "Synthèse de veille" 2>/dev/null || true
-          gh issue create --title "Veille du $(date -u +%d/%m/%Y) : $NB signaux prioritaires" \
-            --body-file "$FICHIER" --label veille --assignee "${{ github.repository_owner }}"
+          TITRE="Veille du $(date -u +%d/%m/%Y)"
+          # Une seule synthèse par jour : une relance manuelle met à jour le ticket existant.
+          EXISTANT=$(gh issue list --label veille --state open --search "in:title \"$TITRE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTANT" ]; then
+            gh issue edit "$EXISTANT" --title "$TITRE : $NB signaux prioritaires" --body-file "$FICHIER"
+          else
+            gh issue create --title "$TITRE : $NB signaux prioritaires" \
+              --body-file "$FICHIER" --label veille --assignee "${{ github.repository_owner }}"
+          fi
