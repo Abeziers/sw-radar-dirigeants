@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# Données personnelles de candidats : restent sur votre poste, jamais dans le dépôt
+data/vivier.csv
+radar_export.csv
+pitchs/*.md

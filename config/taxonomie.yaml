@@ -1,0 +1,100 @@
+# Taxonomie utilisée pour classer chaque signal.
+# Tout est en minuscules, sans accents (le texte est normalisé avant comparaison).
+# Ajoutez ou retirez des mots-clés librement : aucune modification de code n'est nécessaire.
+
+secteurs:
+  industrie:
+    libelle: Industrie
+    mots: [industrie, industriel, usine, manufacturing, aeronautique, automobile, equipementier,
+           chimie, metallurgie, siderurgie, energie, nucleaire, ferroviaire, naval, btp,
+           materiaux, agroalimentaire, pharmaceutique, semi-conducteur, safran, airbus, alstom,
+           saint-gobain, michelin, schneider, legrand, valeo, forvia, arkema, vallourec, eramet]
+  defense:
+    libelle: Défense
+    mots: [defense, armement, militaire, dga, thales, naval group, mbda, knds, nexter, dassault,
+           arquus, safran electronics, exail, souverainete, spatial, cyberdefense, aerospace, otan]
+  private_equity:
+    libelle: Private equity
+    mots: [private equity, capital-investissement, fonds d'investissement, lbo, buyout, ardian,
+           eurazeo, wendel, tikehau, apax, pai partners, cinven, carlyle, kkr, bridgepoint,
+           ik partners, chequers, sagard, bpifrance, idi, siparex, naxicap, montefiore, keensight,
+           "portfolio company", participations, "entre au capital", "prend une participation",
+           "operating partner", "partner"]
+  services:
+    libelle: Grands groupes de services
+    mots: [services, conseil, facility, proprete, securite privee, restauration collective,
+           logistique, transport, interim, ingenierie, it services, esn, bpo, assurance, banque,
+           sodexo, elior, onet, atalian, derichebourg, spie, bureau veritas, apave, socotec,
+           capgemini, sopra steria, atos, accenture, randstad, adecco, manpower, geodis,
+           veolia, suez, engie solutions, equans, vinci energies, eiffage]
+
+# Niveau du poste : seuls ces postes intéressent le cabinet.
+niveaux:
+  ceo:
+    libelle: DG / PDG / CEO
+    poids: 30
+    mots: [directeur general, directrice generale, pdg, ceo, chief executive, president du directoire,
+           presidente du directoire, president executif, managing director, "prend la tete", "prend la direction"]
+  cfo:
+    libelle: DAF / CFO
+    poids: 25
+    mots: [directeur financier, directrice financiere, daf, cfo, chief financial, directeur administratif et financier]
+  coo:
+    libelle: COO / Directeur des opérations
+    poids: 22
+    mots: [directeur des operations, directrice des operations, coo, chief operating, directeur industriel,
+           directrice industrielle, directeur des operations industrielles, directeur de la supply chain]
+  drh:
+    libelle: DRH
+    poids: 20
+    mots: [directeur des ressources humaines, directrice des ressources humaines, drh, chief people,
+           chief human resources, hr director]
+  tech:
+    libelle: CTO / DSI / Directeur R&D
+    poids: 18
+    mots: [cto, dsi, cio, chief technology, chief information, directeur technique, directeur r&d,
+           directeur de la recherche, directeur du numerique, cdo, chief digital]
+  commercial:
+    libelle: Directeur commercial / CSO
+    poids: 18
+    mots: [directeur commercial, directrice commerciale, cso, chief sales, chief commercial,
+           directeur du developpement, business development director]
+  comex:
+    libelle: Membre comex / codir
+    poids: 20
+    mots: [comite executif, comex, comite de direction, codir, executive committee, executive board,
+           directoire, comite de direction generale, membre du comite]
+  bu:
+    libelle: Directeur de division / BU
+    poids: 15
+    mots: [directeur de division, directrice de division, directeur de la division, president de la division,
+           general manager, directeur de business unit, country manager, directeur france, directeur europe]
+
+# Type d'événement : ce qui se passe, et donc l'angle d'approche.
+evenements:
+  depart:
+    libelle: Départ / poste vacant
+    poids: 35
+    angle: "Un poste clé se libère : proposer une recherche de successeur, avec une short-list rapide."
+    mots: [quitte, quittera, depart, demission, demissionne, "sur le depart", remplace, remplacant,
+           successeur, succession, "steps down", "to step down", resigns, retraite, "fin de mandat",
+           interim, interimaire, "par interim", limoge, evince, "ne sera pas reconduit"]
+  recherche:
+    libelle: Recrutement en cours
+    poids: 40
+    angle: "Une recherche est ouverte : se positionner tout de suite avec des candidats ciblés."
+    mots: [recrute, recrutement, "cherche un", "cherche une", "recherche un", "recherche une",
+           "est a la recherche", "lance la recherche", "chasse", "is hiring", "search for", "appel a candidatures"]
+  transaction:
+    libelle: Opération capitalistique (LBO, rachat, levée)
+    poids: 30
+    angle: "Après une opération, l'équipe dirigeante est souvent renforcée : proposer un audit et des profils."
+    mots: [lbo, rachat, rachete, acquisition, acquiert, cession, cede, "entre au capital", "prend le controle",
+           "leve", "levee de fonds", fusion, "build-up", "buy and build", "carve-out", introduction en bourse, ipo,
+           "plan de transformation", restructuration, "nouveau plan strategique"]
+  nomination:
+    libelle: Nomination
+    poids: 20
+    angle: "Un nouveau dirigeant arrive : il va recomposer son équipe dans les 6 à 12 mois. Le féliciter et se présenter."
+    mots: [nomme, nommee, nomination, rejoint, "prend ses fonctions", "est promu", "est promue", appointed,
+           appoints, "joins", "names", "devient", "a ete designe", designe, "succede a", "succede"]

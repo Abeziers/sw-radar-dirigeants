@@ -1,0 +1,58 @@
+# Approche — {{ s.entreprise or "Entreprise à préciser" }}
+
+**Signal** : [{{ s.titre }}]({{ s.lien }}) ({{ s.source }}, {{ (s.publie_le or "")[:10] }})
+**Type** : {{ evenement }} · **Priorité** {{ s.priorite }} ({{ s.score }}/100)
+**Secteur** : {{ secteurs | join(", ") or "à préciser" }} · **Niveau** : {{ niveaux | join(", ") }}
+**Dirigeant** : {{ s.personne or "à identifier" }}
+
+**Angle** : {{ angle }}
+
+---
+
+## Message LinkedIn (300 caractères max pour une invitation)
+
+{% if s.evenement == "nomination" %}
+Bonjour {{ s.personne or "[Prénom]" }}, toutes mes félicitations pour votre nomination{% if s.entreprise %} chez {{ s.entreprise }}{% endif %}. J'accompagne depuis {{ cabinet.anciennete }} les comex de {{ secteurs | join(", ") | lower or "votre secteur" }}. Je serais ravi d'échanger avec vous.
+{% elif s.evenement == "depart" %}
+Bonjour [Prénom], j'ai vu l'évolution annoncée à la direction{% if s.entreprise %} de {{ s.entreprise }}{% endif %}. Stanton Wallace recrute depuis {{ cabinet.anciennete }} des dirigeants de ce niveau ; j'ai en tête quelques profils qui pourraient vous intéresser.
+{% elif s.evenement == "transaction" %}
+Bonjour [Prénom], félicitations pour cette opération{% if s.entreprise %} chez {{ s.entreprise }}{% endif %}. Nous accompagnons souvent les équipes dirigeantes dans les mois qui suivent ce type d'étape. Ravi d'échanger si c'est utile.
+{% else %}
+Bonjour [Prénom], j'ai appris que vous recherchiez un {{ niveaux | first }}. Stanton Wallace mène ce type de recherche depuis {{ cabinet.anciennete }} et je peux vous présenter rapidement des profils ciblés.
+{% endif %}
+
+## E-mail d'approche
+
+Objet : {% if s.evenement == "nomination" %}Félicitations et proposition d'échange{% elif s.evenement == "transaction" %}Renforcer l'équipe dirigeante après l'opération{% else %}Recrutement {{ niveaux | first }}{% if s.entreprise %} — {{ s.entreprise }}{% endif %}{% endif %}
+
+
+Bonjour {{ s.personne or "[Prénom Nom]" }},
+
+{{ cabinet.accroche }}
+
+{{ angle }}
+
+{% if references %}
+Quelques missions récentes comparables :
+{% for r in references %}
+- {{ r }}
+{% endfor %}
+{% endif %}
+
+{% if candidats %}
+Sans attendre, je pourrais vous présenter des profils tels que :
+{% for c in candidats %}
+- {{ c.poste_actuel }} ({{ c.secteurs | join(", ") }}) — {{ c.notes }}
+{% endfor %}
+{% endif %}
+
+Seriez-vous disponible pour un échange de 20 minutes dans les prochains jours ?
+
+Bien cordialement,
+
+{{ cabinet.signature }}
+{% if candidats %}
+
+---
+*Candidats internes (ne pas transmettre tels quels) : {% for c in candidats %}{{ c.id }} {{ c.nom }}{% if not loop.last %}, {% endif %}{% endfor %}*
+{% endif %}

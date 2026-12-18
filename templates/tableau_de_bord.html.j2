@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar dirigeants — Stanton Wallace</title>
+<style>
+  :root { --fond:#f7f6f3; --carte:#fff; --texte:#1d232b; --doux:#6b7280; --ligne:#e5e2db; --accent:#123c5a; --or:#b08a3e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fond); color:var(--texte); }
+  header { background:var(--accent); color:#fff; padding:20px 28px; }
+  header h1 { margin:0; font-size:20px; letter-spacing:.3px; }
+  header p { margin:4px 0 0; opacity:.8; font-size:13px; }
+  main { padding:20px 28px; max-width:1400px; margin:auto; }
+  .kpis { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .kpi { background:var(--carte); border:1px solid var(--ligne); border-radius:8px; padding:12px 16px; min-width:140px; }
+  .kpi b { display:block; font-size:24px; color:var(--accent); }
+  .kpi span { color:var(--doux); font-size:12px; }
+  .filtres { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .filtres input, .filtres select { padding:7px 10px; border:1px solid var(--ligne); border-radius:6px; background:#fff; font:inherit; }
+  .filtres input { flex:1; min-width:220px; }
+  table { width:100%; border-collapse:collapse; background:var(--carte); border:1px solid var(--ligne); border-radius:8px; overflow:hidden; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--ligne); vertical-align:top; }
+  th { background:#efece6; font-size:12px; text-transform:uppercase; letter-spacing:.4px; color:var(--doux); cursor:pointer; user-select:none; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+  .prio { display:inline-block; width:22px; text-align:center; border-radius:4px; font-weight:600; color:#fff; }
+  .prio.A { background:#9b2c2c; } .prio.B { background:var(--or); } .prio.C { background:#9ca3af; }
+  .ref { font-family:ui-monospace, monospace; font-size:12px; color:var(--doux); }
+  .meta { color:var(--doux); font-size:12px; }
+  .vide { padding:30px; text-align:center; color:var(--doux); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Radar des recrutements comex / codir</h1>
+  <p>Stanton Wallace · mis à jour le {{ genere_le }} · {{ total }} signaux suivis</p>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="filtres">
+    <input id="q" type="search" placeholder="Rechercher une entreprise, un dirigeant, un mot…">
+    <select id="f-prio"><option value="">Toutes priorités</option><option>A</option><option>B</option><option>C</option></select>
+    <select id="f-secteur"><option value="">Tous secteurs</option>{% for s in secteurs %}<option>{{ s }}</option>{% endfor %}</select>
+    <select id="f-evt"><option value="">Tous événements</option>{% for e in evenements %}<option>{{ e }}</option>{% endfor %}</select>
+    <select id="f-statut"><option value="">Tous statuts</option>{% for s in statuts %}<option>{{ s }}</option>{% endfor %}</select>
+  </div>
+  <table>
+    <thead><tr>
+      <th data-cle="priorite">Prio</th><th data-cle="score">Score</th><th data-cle="date">Date</th>
+      <th data-cle="titre">Signal</th><th data-cle="evenement">Événement</th><th data-cle="secteurs">Secteur</th>
+      <th data-cle="niveaux">Poste</th><th data-cle="statut">Suivi</th><th data-cle="id">Réf.</th>
+    </tr></thead>
+    <tbody id="corps"></tbody>
+  </table>
+</main>
+<script id="donnees" type="application/json">{{ donnees_json | safe }}</script>
+<script>
+(function () {
+  var donnees = JSON.parse(document.getElementById("donnees").textContent);
+  var tri = { cle: "score", sens: -1 };
+  var champs = ["q", "f-prio", "f-secteur", "f-evt", "f-statut"].map(function (id) { return document.getElementById(id); });
+
+  function el(tag, texte, classe) {
+    var e = document.createElement(tag);
+    if (texte !== undefined) e.textContent = texte;
+    if (classe) e.className = classe;
+    return e;
+  }
+  function lienSur(url) { return /^https?:\/\//i.test(url || "") ? url : null; }
+
+  function filtrer() {
+    var q = champs[0].value.toLowerCase(), p = champs[1].value, s = champs[2].value, ev = champs[3].value, st = champs[4].value;
+    return donnees.filter(function (d) {
+      if (p && d.priorite !== p) return false;
+      if (s && d.secteurs.indexOf(s) < 0) return false;
+      if (ev && d.evenement !== ev) return false;
+      if (st && d.statut !== st) return false;
+      if (q && (d.titre + " " + d.entreprise + " " + d.personne + " " + d.notes + " " + d.source).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return (a[tri.cle] > b[tri.cle] ? 1 : a[tri.cle] < b[tri.cle] ? -1 : 0) * tri.sens; });
+  }
+
+  function kpis(liste) {
+    var k = document.getElementById("kpis"); k.textContent = "";
+    var compte = function (f) { return liste.filter(f).length; };
+    [["Signaux affichés", liste.length], ["Priorité A", compte(function (d) { return d.priorite === "A"; })],
+     ["Postes vacants / recherches", compte(function (d) { return /Départ|Recrutement/.test(d.evenement); })],
+     ["En prospection", compte(function (d) { return /Contacté|RDV|À contacter/.test(d.statut); })],
+     ["Mandats", compte(function (d) { return d.statut === "Mandat signé"; })]].forEach(function (x) {
+      var c = el("div", undefined, "kpi"); c.appendChild(el("b", String(x[1]))); c.appendChild(el("span", x[0])); k.appendChild(c);
+    });
+  }
+
+  function afficher() {
+    var liste = filtrer(), corps = document.getElementById("corps");
+    corps.textContent = ""; kpis(liste);
+    if (!liste.length) { var tr = el("tr"); var td = el("td", "Aucun signal ne correspond aux filtres.", "vide"); td.colSpan = 9; tr.appendChild(td); corps.appendChild(tr); return; }
+    liste.forEach(function (d) {
+      var tr = el("tr");
+      var tdP = el("td"); tdP.appendChild(el("span", d.priorite, "prio " + d.priorite)); tr.appendChild(tdP);
+      tr.appendChild(el("td", String(d.score), "num"));
+      tr.appendChild(el("td", d.date));
+      var tdT = el("td"), url = lienSur(d.lien);
+      var a = el(url ? "a" : "span", d.titre); if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      tdT.appendChild(a);
+      var meta = [d.source, d.entreprise && ("Entreprise : " + d.entreprise), d.personne && ("Dirigeant : " + d.personne)].filter(Boolean).join(" · ");
+      tdT.appendChild(el("div", meta, "meta"));
+      if (d.notes) tdT.appendChild(el("div", d.notes, "meta"));
+      tr.appendChild(tdT);
+      tr.appendChild(el("td", d.evenement)); tr.appendChild(el("td", d.secteurs || "—"));
+      tr.appendChild(el("td", d.niveaux)); tr.appendChild(el("td", d.statut)); tr.appendChild(el("td", d.id, "ref"));
+      corps.appendChild(tr);
+    });
+  }
+
+  champs.forEach(function (c) { c.addEventListener("input", afficher); });
+  document.querySelectorAll("th[data-cle]").forEach(function (th) {
+    th.addEventListener("click", function () {
+      var cle = th.getAttribute("data-cle");
+      tri = { cle: cle, sens: tri.cle === cle ? -tri.sens : (cle === "score" || cle === "date" ? -1 : 1) };
+      afficher();
+    });
+  });
+  afficher();
+})();
+</script>
+</body>
+</html>

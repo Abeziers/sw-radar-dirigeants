@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Test</title>
+<item><title>Jean-Marc Durand nommé directeur général de Forvia - Les Echos</title><link>https://exemple.fr/a</link>
+<pubDate>Wed, 16 Dec 2026 08:00:00 GMT</pubDate><description>L'équipementier automobile annonce l'arrivée d'un nouveau DG.</description><source url="https://lesechos.fr">Les Echos</source></item>
+<item><title>Le directeur financier de Naval Group quitte le groupe - Opex360</title><link>https://exemple.fr/b</link>
+<pubDate>Thu, 17 Dec 2026 08:00:00 GMT</pubDate><description>Départ du CFO de l'industriel de défense.</description></item>
+<item><title>Ardian entre au capital de Socotec et cherche un nouveau directeur général</title><link>https://exemple.fr/c</link>
+<pubDate>Thu, 17 Dec 2026 10:00:00 GMT</pubDate><description>Opération de LBO dans les services.</description></item>
+<item><title>La coopération franco-allemande progresse</title><link>https://exemple.fr/d</link>
+<pubDate>Thu, 17 Dec 2026 10:00:00 GMT</pubDate><description>Rien à voir avec un recrutement.</description></item>
+<item><title>Jean-Marc Durand nommé directeur général de Forvia - Le Figaro</title><link>https://exemple.fr/e</link>
+<pubDate>Wed, 16 Dec 2026 09:00:00 GMT</pubDate><description>Doublon relayé par un autre média.</description></item>
+</channel></rss>

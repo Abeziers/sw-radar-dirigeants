@@ -1,0 +1,68 @@
+name: Veille quotidienne
+
+on:
+  schedule:
+    - cron: "0 6 * * 1-5"   # du lundi au vendredi à 7 h (heure de Paris, hiver)
+  workflow_dispatch:
+    inputs:
+      jours:
+        description: "Nombre de jours couverts par le rapport"
+        default: "1"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: veille
+  cancel-in-progress: false
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer
+        run: pip install -r requirements.txt
+
+      - name: Collecter les signaux
+        run: python -m radar collecter
+
+      - name: Rapport et tableau de bord
+        id: rapport
+        env:
+          JOURS_SAISIS: ${{ github.event.inputs.jours }}
+        run: |
+          JOURS="${JOURS_SAISIS:-1}"
+          # Le lundi, le rapport couvre le week-end.
+          if [ "$(date -u +%u)" = "1" ] && [ "$JOURS" = "1" ]; then JOURS=3; fi
+          FICHIER="rapports/$(date -u +%Y-%m-%d).md"
+          python -m radar rapport --jours "$JOURS" --priorite B --sortie "$FICHIER"
+          python -m radar tableau
+          echo "fichier=$FICHIER" >> "$GITHUB_OUTPUT"
+          echo "nb=$(grep -c '^| [0-9]' "$FICHIER" || true)" >> "$GITHUB_OUTPUT"
+
+      - name: Enregistrer dans le dépôt
+        run: |
+          git config user.name "radar-veille"
+          git config user.email "radar-veille@users.noreply.github.com"
+          git add data/radar.sqlite rapports docs
+          git diff --cached --quiet || git commit -m "Veille du $(date -u +%d/%m/%Y)"
+          git push
+
+      - name: Publier la synthèse du jour (ticket)
+        if: steps.rapport.outputs.nb != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FICHIER: ${{ steps.rapport.outputs.fichier }}
+          NB: ${{ steps.rapport.outputs.nb }}
+        run: |
+          gh label create veille --color 123c5a --description "Synthèse de veille" 2>/dev/null || true
+          gh issue create --title "Veille du $(date -u +%d/%m/%Y) : $NB signaux prioritaires" \
+            --body-file "$FICHIER" --label veille --assignee "${{ github.repository_owner }}"
