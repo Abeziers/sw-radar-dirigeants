@@ -66,7 +66,18 @@ def maintenant() -> str:
 
 
 def inserer(cx: sqlite3.Connection, s: dict) -> bool:
-    """Insère un signal ; renvoie False s'il était déjà connu (le suivi existant est préservé)."""
+    """Insère un signal ; renvoie False s'il était déjà connu (le suivi existant est préservé).
+
+    Un même événement repris sous des titres différents (même dirigeant, même type, moins de
+    14 jours d'écart) est considéré comme déjà connu.
+    """
+    if s.get("personne"):
+        deja = cx.execute(
+            """SELECT id FROM signaux WHERE lower(personne) = lower(?) AND evenement IS ?
+               AND julianday(?) - julianday(detecte_le) < 14""",
+            (s["personne"], s.get("evenement"), s.get("detecte_le") or maintenant())).fetchone()
+        if deja:
+            return False
     cur = cx.execute(
         """INSERT OR IGNORE INTO signaux
         (id, titre, lien, source, resume, publie_le, detecte_le, secteurs, niveaux, evenement,
@@ -103,7 +114,7 @@ def maj_suivi(cx: sqlite3.Connection, sid: str, statut: str | None = None, note:
 
 def lister(cx: sqlite3.Connection, depuis: str | None = None, statuts: list[str] | None = None,
            priorite_min: str | None = None, secteur: str | None = None) -> list[dict]:
-    req, params = "SELECT * FROM signaux WHERE 1=1", []
+    req, params = "SELECT * FROM signaux WHERE statut != 'ecarte'" if not statuts else "SELECT * FROM signaux WHERE 1=1", []
     if depuis:
         req += " AND detecte_le >= ?"
         params.append(depuis)

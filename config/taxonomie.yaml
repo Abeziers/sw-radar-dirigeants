@@ -5,7 +5,7 @@
 secteurs:
   industrie:
     libelle: Industrie
-    mots: [industrie, industriel, usine, manufacturing, aeronautique, automobile, equipementier,
+    mots: [industrie, industriel, industrielle, usine, usines, manufacturing, fabricant, conserverie, sites de production, aeronautique, automobile, equipementier,
            chimie, metallurgie, siderurgie, energie, nucleaire, ferroviaire, naval, btp,
            materiaux, agroalimentaire, pharmaceutique, semi-conducteur, safran, airbus, alstom,
            saint-gobain, michelin, schneider, legrand, valeo, forvia, arkema, vallourec, eramet]
@@ -22,11 +22,16 @@ secteurs:
            "operating partner", "partner"]
   services:
     libelle: Grands groupes de services
-    mots: [services, conseil, facility, proprete, securite privee, restauration collective,
+    mots: [services, cabinet de conseil, societe de conseil, facility, proprete, securite privee, restauration collective,
            logistique, transport, interim, ingenierie, it services, esn, bpo, assurance, banque,
            sodexo, elior, onet, atalian, derichebourg, spie, bureau veritas, apave, socotec,
            capgemini, sopra steria, atos, accenture, randstad, adecco, manpower, geodis,
            veolia, suez, engie solutions, equans, vinci energies, eiffage]
+
+# Un signal contenant l'un de ces mots est ignoré (secteur public, sport, pays hors cible…).
+exclusions: [ministere, ministre, gouvernement, prefet, prefete, ambassadeur, vietnam, vietnamien,
+             vietnamienne, football, rugby, esport, e-sport, ligue 1, "club de", maire, mairie,
+             hopital, chu, universite, lycee]
 
 # Niveau du poste : seuls ces postes intéressent le cabinet.
 niveaux:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -33,6 +34,26 @@ def cmd_collecter(a) -> int:
     nouveaux = [s for s in signaux if store.inserer(cx, s)]
     cx.commit()
     print(f"{len(signaux)} signaux pertinents, dont {len(nouveaux)} nouveaux.")
+    return 0
+
+
+def cmd_reclasser(a) -> int:
+    """Réapplique la taxonomie actuelle aux signaux déjà enregistrés (le suivi est conservé)."""
+    from datetime import datetime as dt
+    from .classify import classer, est_pertinent
+    taxo, cx = _yaml("config/taxonomie.yaml"), store.ouvrir(a.base)
+    ecartes = 0
+    for s in store.lister(cx):
+        publie = dt.fromisoformat(s["publie_le"]) if s["publie_le"] else None
+        c = classer(s["titre"], s["resume"] or "", taxo, publie)
+        cx.execute("UPDATE signaux SET secteurs=?, niveaux=?, evenement=?, score=?, priorite=?, mots_cles=? WHERE id=?",
+                   (json.dumps(c.secteurs, ensure_ascii=False), json.dumps(c.niveaux, ensure_ascii=False), c.evenement,
+                    c.score, c.priorite, json.dumps(c.mots_cles, ensure_ascii=False), s["id"]))
+        if not est_pertinent(c) and s["statut"] == "nouveau":
+            store.maj_suivi(cx, s["id"], statut="ecarte", note="Écarté automatiquement (hors cible)")
+            ecartes += 1
+    cx.commit()
+    print(f"Signaux reclassés ; {ecartes} écarté(s) car hors cible.")
     return 0
 
 
@@ -114,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
     sp = p.add_subparsers(dest="commande", required=True)
 
     sp.add_parser("collecter", help="interroger les sources et enregistrer les nouveaux signaux").set_defaults(f=cmd_collecter)
+
+    sp.add_parser("reclasser", help="réappliquer la taxonomie aux signaux existants").set_defaults(f=cmd_reclasser)
 
     r = sp.add_parser("rapport", help="synthèse Markdown des signaux récents")
     r.add_argument("--jours", type=int, default=1)

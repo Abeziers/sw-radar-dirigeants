@@ -109,3 +109,18 @@ def test_cli_bout_en_bout(tmp_path, signaux, capsys):
     assert cli.main(["--base", base, "export", "--sortie", str(tmp_path / "e.csv")]) == 0
     assert cli.main(["--base", base, "suivi", "inexistant", "--statut", "rdv"]) == 1
     assert "Relances prévues" in (tmp_path / "r.md").read_text(encoding="utf-8")
+
+
+def test_exclusions_et_plafond_hors_secteur(taxo):
+    assert not est_pertinent(classer("Ayelet Shaked nommée directrice générale du ministère de la Défense", "", taxo))
+    c = classer("Le directeur financier de Truecaller démissionne", "", taxo)
+    assert est_pertinent(c) and not c.secteurs and c.priorite == "B" and c.score <= 64
+    assert "services" not in classer("X nommé au conseil d'administration, directeur général", "", taxo).secteurs
+
+
+def test_meme_evenement_sous_plusieurs_titres(tmp_path, signaux):
+    cx = store.ouvrir(tmp_path / "d.sqlite")
+    s = next(x for x in signaux if x["personne"] == "Jean-Marc Durand")
+    assert store.inserer(cx, s)
+    autre = {**s, "id": "autre00001", "titre": "Forvia : Jean-Marc Durand prend la direction"}
+    assert not store.inserer(cx, autre)

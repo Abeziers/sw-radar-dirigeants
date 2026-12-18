@@ -19,7 +19,7 @@ Ensuite, vous suivez chaque piste jusqu'au mandat et préparez en une commande u
 | Nomination | Le nouveau dirigeant recompose son équipe sous 6 à 12 mois | Féliciter, se présenter, proposer ses futurs N-1 |
 
 Score = poids du poste + poids de l'événement + 15 si le secteur est l'un des vôtres + 10 si l'info a moins de 3 jours.
-Priorité **A** à partir de 70, **B** à partir de 50.
+Priorité **A** à partir de 70, **B** à partir de 50. Un signal hors de vos quatre secteurs plafonne en priorité B ; les mots d'exclusion (secteur public, sport…) l'écartent.
 
 ## Utilisation au quotidien
 
@@ -41,7 +41,7 @@ Les relances à venir apparaissent dans la synthèse quotidienne.
 ## Personnaliser sans coder
 
 - **Sources** : `config/sources.yaml` (ajoutez une requête Google Actualités ou un flux RSS).
-- **Mots-clés, secteurs, postes, pondérations** : `config/taxonomie.yaml`.
+- **Mots-clés, secteurs, postes, pondérations, exclusions** : `config/taxonomie.yaml`. Après une modification, `python -m radar reclasser` réapplique les règles aux signaux déjà enregistrés.
 - **Références du cabinet et signature** : `data/cabinet.yaml` (remplacez les exemples).
 - **Vivier de candidats** : copiez `data/vivier.exemple.csv` en `data/vivier.csv`. Ce fichier reste sur votre poste et n'est jamais envoyé sur GitHub (données personnelles).
 
