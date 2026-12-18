@@ -91,10 +91,29 @@ def lister_sources(conf: dict) -> list[Source]:
 
 # --------------------------------------------------------------------------- lecteurs : chacun renvoie des articles bruts
 
+ENTETES = {
+    "User-Agent": AGENT,
+    "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8",
+    "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
+}
+
+
+def telecharger(url: str) -> bytes:
+    """Téléchargement avec en-têtes de navigateur : beaucoup de sites refusent les robots par défaut."""
+    req = urllib.request.Request(url, headers=ENTETES)
+    with urllib.request.urlopen(req, timeout=DELAI) as r:
+        return r.read()
+
+
 def lire_rss(contenu, nom: str) -> list[dict]:
-    flux = feedparser.parse(contenu, agent=AGENT, request_headers={"Accept-Language": "fr-FR,fr;q=0.9"})
+    if isinstance(contenu, str) and contenu.startswith(("http://", "https://")):
+        contenu = telecharger(contenu)
+    flux = feedparser.parse(contenu)
     if flux.bozo and not flux.entries:
-        raise ValueError(f"flux illisible ({type(flux.bozo_exception).__name__})")
+        debut = (contenu[:200] if isinstance(contenu, (bytes, str)) else b"")
+        debut = debut.decode("utf-8", "replace") if isinstance(debut, bytes) else debut
+        nature = "page HTML (protection anti-robots ou adresse changée)" if "<html" in debut.lower() else "contenu non RSS"
+        raise ValueError(f"flux illisible : {nature}")
     articles = []
     for e in flux.entries:
         t = e.get("published_parsed") or e.get("updated_parsed")
@@ -255,6 +274,7 @@ def collecter(conf: dict, taxo: dict, sirens: list[str] | None = None, journal=p
             journal(f"  ! {src.nom} : {exc}")
             if sante:
                 sante(src.nom, False, 0, str(exc)[:300])
+            time.sleep(6 if src.type == "gdelt" else pause)
             continue
         nouveaux = [s for s in trouves if s["id"] not in vus]
         vus.update(s["id"] for s in nouveaux)
@@ -262,5 +282,5 @@ def collecter(conf: dict, taxo: dict, sirens: list[str] | None = None, journal=p
         if sante:
             sante(src.nom, True, len(articles), None)
         journal(f"  {len(nouveaux):>3}/{len(articles):<3} {src.nom}")
-        time.sleep(pause)
+        time.sleep(6 if src.type == "gdelt" else pause)  # GDELT : 1 requête / 5 s maximum
     return resultats
